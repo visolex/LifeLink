@@ -56,6 +56,7 @@ onAuthStateChanged(auth, async (user) => {
 
         loadDashboard();
         loadProfile();
+        loadAvailability();
         loadDonorPageData();
 
     } catch (error) {
@@ -338,22 +339,21 @@ function updateAvailabilityBadge(value) {
 
     const elements = [
         document.getElementById("donor-availability"),
-        document.getElementById("profile-availability-status")
+        document.getElementById("profile-availability-status"),
+        document.getElementById("current-availability")
     ];
 
     elements.forEach(element => {
 
         if (!element) return;
 
-        element.classList.remove(
+        const status = [
             "available",
             "usually-available",
             "currently-unavailable"
-        );
+        ].includes(value) ? value : "unset";
 
-        if (value) {
-            element.classList.add(value);
-        }
+        element.dataset.status = status;
     });
 }
 
@@ -411,9 +411,6 @@ function showProfileStatus(message, type = "error") {
 // AVAILABILITY
 // ============================================================
 
-const availabilityOptions =
-    document.querySelectorAll('input[name="availability"]');
-
 const saveAvailabilityButton =
     document.getElementById("save-availability");
 
@@ -440,7 +437,11 @@ function showAvailabilityStatus(message, type = "error") {
 
 function selectAvailability(value) {
 
-    if (!value) return;
+    if (![
+        "available",
+        "usually-available",
+        "currently-unavailable"
+    ].includes(value)) return;
 
     const input = document.querySelector(
         `input[name="availability"][value="${value}"]`
@@ -464,6 +465,10 @@ function formatUpdatedTime(timestamp) {
             ? timestamp.toDate()
             : new Date(timestamp);
 
+        if (Number.isNaN(date.getTime())) {
+            return "Not updated yet";
+        }
+
         return `Last updated ${date.toLocaleString("en-IN", {
             day: "numeric",
             month: "short",
@@ -478,57 +483,26 @@ function formatUpdatedTime(timestamp) {
 }
 
 
-// Load availability data once the user is authenticated
-onAuthStateChanged(auth, async (user) => {
+function loadAvailability() {
+    if (!saveAvailabilityButton || !userData) return;
 
-    if (!user) return;
+    selectAvailability(userData.availability);
 
-    // Only run this block on the availability page
-    if (!saveAvailabilityButton) return;
-
-    try {
-
-        const userRef = doc(db, "users", user.uid);
-        const snapshot = await getDoc(userRef);
-
-        if (!snapshot.exists()) {
-            showAvailabilityStatus(
-                "Your profile could not be found."
-            );
-            return;
-        }
-
-        const data = snapshot.data();
-
-        selectAvailability(data.availability);
-
-        if (currentAvailability) {
-            currentAvailability.textContent =
-                formatAvailability(data.availability);
-        }
-
-        if (availabilityLocation) {
-            availabilityLocation.value =
-                data.location || "";
-        }
-
-        if (availabilityUpdated) {
-            availabilityUpdated.textContent =
-                formatUpdatedTime(data.updatedAt);
-        }
-
-    } catch (error) {
-
-        console.error(
-            "Failed to load availability:",
-            error
-        );
-
-        showAvailabilityStatus(
-            "Unable to load your availability."
-        );
+    if (currentAvailability) {
+        currentAvailability.textContent =
+            formatAvailability(userData.availability);
+        updateAvailabilityBadge(userData.availability);
     }
-});
+
+    if (availabilityLocation) {
+        availabilityLocation.value = userData.location || "";
+    }
+
+    if (availabilityUpdated) {
+        availabilityUpdated.textContent =
+            formatUpdatedTime(userData.updatedAt);
+    }
+}
 
 
 // Save availability
@@ -589,6 +563,7 @@ if (saveAvailabilityButton) {
             if (currentAvailability) {
                 currentAvailability.textContent =
                     formatAvailability(selected.value);
+                updateAvailabilityBadge(selected.value);
             }
 
             if (availabilityUpdated) {

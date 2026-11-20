@@ -1,1 +1,198 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Find Donors | LifeLink</title><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/dashboard.css"></head><body class="dashboard-page"><div class="dashboard-shell"><aside class="dashboard-sidebar"><details class="sidebar-menu" open><summary class="sidebar-toggle">☰ Menu</summary><div class="sidebar-inner"><a class="brand dashboard-brand" href="../index.html"><span class="brand-mark">+</span><span>LifeLink</span></a><nav class="sidebar-nav"><p class="sidebar-label">Workspace</p><a class="sidebar-link" href="dashboard.html">01 Dashboard</a><a class="sidebar-link" href="create-request.html">02 Create Blood Request</a><a class="sidebar-link is-active" href="find-donors.html">03 Find Donors</a><a class="sidebar-link" href="requests.html">04 Manage Requests</a><a class="sidebar-link" href="reports.html">05 Reports</a></nav><button class="sidebar-logout" id="logout-button" type="button">↪ Logout</button></div></details></aside><main class="dashboard-main"><header class="dashboard-header"><div><p class="eyebrow">LifeLink workspace</p><h1>Find Donors</h1><p>Filter available donors by blood group, location, and availability.</p></div><div class="dashboard-user"><span class="dashboard-avatar">O</span><span id="user-name">Organizer</span></div></header><section class="dashboard-card"><div class="request-toolbar"><div class="form-group"><label for="donor-blood-filter">Blood group</label><select class="select" id="donor-blood-filter"><option value="">All groups</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div><div class="form-group"><label for="donor-location-filter">Location</label><input class="input" id="donor-location-filter" placeholder="City or area"></div><div class="form-group"><label for="donor-availability-filter">Availability</label><select class="select" id="donor-availability-filter"><option value="">Any availability</option><option value="available">Available</option><option value="usually-available">Usually available</option></select></div></div><div class="request-list" id="donor-list"><div class="empty-state"><h3>Loading donors...</h3></div></div></section></main></div><script src="../js/app.js" defer></script><script type="module" src="../js/organizer.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Find Donors | LifeLink</title>
+	<link rel="stylesheet" href="../css/style.css">
+	<link rel="stylesheet" href="../css/dashboard.css">
+	<style>
+		.find-donors-page .donor-filter-card {
+			margin-top: 2rem;
+		}
+
+		.find-donors-page .donor-filter-toolbar {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--gap-md);
+			margin: 0;
+			padding: var(--gap-lg);
+			border: 1px solid var(--color-border);
+			border-radius: var(--card-radius);
+			background: var(--color-light-surface);
+		}
+
+		.find-donors-page .donor-results {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+			gap: var(--gap-md);
+			margin-top: var(--gap-lg);
+		}
+
+		.find-donors-page .donor-card {
+			display: flex;
+			min-width: 0;
+			flex-direction: column;
+			gap: var(--gap-lg);
+			padding: var(--card-padding);
+			border: 1px solid var(--color-border);
+			border-radius: var(--card-radius);
+			background: var(--color-white);
+			box-shadow: 0 2px 8px rgba(31, 41, 51, 0.03);
+		}
+
+		.find-donors-page .donor-card-header,
+		.find-donors-page .donor-card-location,
+		.find-donors-page .donor-card-detail {
+			display: flex;
+			align-items: center;
+			gap: var(--gap-sm);
+		}
+
+		.find-donors-page .donor-card-header {
+			align-items: flex-start;
+			justify-content: space-between;
+		}
+
+		.find-donors-page .donor-card h2 {
+			margin: 0;
+			font-size: var(--font-size-heading-md);
+		}
+
+		.find-donors-page .donor-blood-badge {
+			display: inline-flex;
+			min-width: 3.25rem;
+			justify-content: center;
+			padding: 0.5rem 0.625rem;
+			border-radius: 999px;
+			background: var(--color-primary-soft);
+			color: var(--color-primary-dark);
+			font-size: 1rem;
+			font-weight: 700;
+		}
+
+		.find-donors-page .donor-card-location {
+			margin: 0;
+			color: var(--color-secondary-text);
+			font-size: var(--font-size-small);
+		}
+
+		.find-donors-page .donor-card-detail {
+			justify-content: space-between;
+			padding-top: var(--gap-md);
+			border-top: 1px solid var(--color-border);
+		}
+
+		.find-donors-page .donor-card-detail-label {
+			color: var(--color-muted-text);
+			font-size: var(--font-size-eyebrow);
+			font-weight: 700;
+			letter-spacing: 0.06em;
+			text-transform: uppercase;
+		}
+
+		.find-donors-page .donor-contact {
+			margin: 0;
+			color: var(--color-secondary-text);
+			font-size: var(--font-size-small);
+			line-height: 1.5;
+		}
+
+		.find-donors-page .status-badge[data-status='available'] {
+			background: var(--color-success-soft);
+			color: var(--color-success);
+		}
+
+		.find-donors-page .status-badge[data-status='usually-available'] {
+			background: var(--color-warning-soft);
+			color: var(--color-warning);
+		}
+
+		@media (max-width: 700px) {
+			.find-donors-page .donor-filter-toolbar {
+				grid-template-columns: 1fr;
+			}
+		}
+	</style>
+</head>
+<body class="dashboard-page find-donors-page">
+	<div class="dashboard-shell">
+		<aside class="dashboard-sidebar" aria-label="Organizer dashboard navigation">
+			<details class="sidebar-menu" open>
+				<summary class="sidebar-toggle" aria-label="Toggle dashboard navigation">
+					<span class="sidebar-toggle-icon" aria-hidden="true">☰</span>
+					<span>Menu</span>
+				</summary>
+				<div class="sidebar-inner">
+					<a class="brand dashboard-brand" href="../index.html" aria-label="LifeLink home">
+						<span class="brand-mark" aria-hidden="true">+</span>
+						<span>LifeLink</span>
+					</a>
+					<nav class="sidebar-nav" aria-label="Organizer dashboard pages">
+						<p class="sidebar-label">Workspace</p>
+						<a class="sidebar-link" href="dashboard.html"><span class="sidebar-link-mark" aria-hidden="true">01</span><span>Dashboard</span></a>
+						<a class="sidebar-link" href="create-request.html"><span class="sidebar-link-mark" aria-hidden="true">02</span><span>Create Blood Request</span></a>
+						<a class="sidebar-link is-active" href="find-donors.html" aria-current="page"><span class="sidebar-link-mark" aria-hidden="true">03</span><span>Find Donors</span></a>
+						<a class="sidebar-link" href="requests.html"><span class="sidebar-link-mark" aria-hidden="true">04</span><span>Manage Requests</span></a>
+						<a class="sidebar-link" href="reports.html"><span class="sidebar-link-mark" aria-hidden="true">05</span><span>Reports</span></a>
+					</nav>
+					<button class="sidebar-logout" id="logout-button" type="button"><span aria-hidden="true">↪</span><span>Logout</span></button>
+				</div>
+			</details>
+		</aside>
+
+		<main class="dashboard-main">
+			<header class="dashboard-header">
+				<div>
+					<p class="eyebrow">LifeLink workspace</p>
+					<h1>Find Donors</h1>
+					<p>Filter available donors by blood group, location, and availability.</p>
+				</div>
+				<div class="dashboard-user" aria-label="Current organizer">
+					<span class="dashboard-avatar" aria-hidden="true">O</span>
+					<span id="user-name">Organizer</span>
+				</div>
+			</header>
+
+			<section class="dashboard-card donor-filter-card" aria-labelledby="donor-filter-heading">
+				<div class="section-title-row">
+					<div>
+						<p class="eyebrow">Donor directory</p>
+						<h2 id="donor-filter-heading">Find a matching donor</h2>
+					</div>
+				</div>
+				<div class="donor-filter-toolbar" aria-label="Filter donors">
+					<div class="form-group">
+						<label for="donor-blood-filter">Blood group</label>
+						<select class="select" id="donor-blood-filter">
+							<option value="">All groups</option>
+							<option value="A+">A+</option><option value="A-">A-</option>
+							<option value="B+">B+</option><option value="B-">B-</option>
+							<option value="AB+">AB+</option><option value="AB-">AB-</option>
+							<option value="O+">O+</option><option value="O-">O-</option>
+						</select>
+					</div>
+					<div class="form-group">
+						<label for="donor-location-filter">Location</label>
+						<input class="input" id="donor-location-filter" type="search" placeholder="City or area" autocomplete="off">
+					</div>
+					<div class="form-group">
+						<label for="donor-availability-filter">Availability</label>
+						<select class="select" id="donor-availability-filter">
+							<option value="">Any availability</option>
+							<option value="available">Available</option>
+							<option value="usually-available">Usually available</option>
+						</select>
+					</div>
+				</div>
+				<div class="donor-results" id="donor-list" aria-live="polite">
+					<div class="empty-state"><h3>Loading donors...</h3><p>We are checking the donor directory.</p></div>
+				</div>
+			</section>
+		</main>
+	</div>
+
+	<script src="../js/app.js" defer></script>
+	<script type="module" src="../js/organizer.js"></script>
+</body>
+</html>

@@ -313,6 +313,74 @@ button.button {
 	transform: translateY(-2px);
 }
 
+.button,
+.brand-mark,
+.card,
+.process-card,
+.role-card {
+	transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.button:hover,
+.button:focus-visible {
+	transform: translateY(-1px);
+}
+
+.brand-mark {
+	box-shadow: 0 3px 8px rgba(198, 40, 61, 0.16);
+}
+
+.brand:hover .brand-mark,
+.brand:focus-visible .brand-mark {
+	transform: translateY(-1px) rotate(-2deg);
+	box-shadow: 0 5px 12px rgba(198, 40, 61, 0.22);
+}
+
+.card {
+	box-shadow: 0 2px 8px rgba(31, 41, 51, 0.03);
+}
+
+.card:hover {
+	border-color: #cfd7df;
+	box-shadow: 0 7px 16px rgba(31, 41, 51, 0.07);
+	transform: translateY(-2px);
+}
+
+.process-card,
+.role-card {
+	box-shadow: 0 2px 8px rgba(31, 41, 51, 0.04);
+}
+
+.process-card:hover,
+.role-card:hover,
+.role-card:focus-within {
+	transform: translateY(-2px);
+	box-shadow: 0 7px 16px rgba(31, 41, 51, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.button,
+	.brand-mark,
+	.card-interactive,
+	.card,
+	.process-card,
+	.role-card {
+		transition: none;
+	}
+
+	.button:hover,
+	.button:focus-visible,
+	.brand:hover .brand-mark,
+	.brand:focus-visible .brand-mark,
+	.card-interactive:hover,
+	.card:hover,
+	.process-card:hover,
+	.role-card:hover,
+	.role-card:focus-within {
+		transform: none;
+	}
+}
+
 .badge {
 	display: inline-flex;
 	align-items: center;

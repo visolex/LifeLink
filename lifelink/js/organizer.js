@@ -23,6 +23,7 @@ const submitButton = document.getElementById("create-request");
 
 let currentUser = null;
 let organizerData = null;
+let donorRecords = [];
 
 
 // ------------------------------------------------------------
@@ -333,6 +334,7 @@ if (form) {
 
 async function loadOrganizerData() {
     if (!currentUser) return;
+    setDonorListState("loading");
     try {
         const snapshot = await getDocs(collection(db, "bloodRequests"));
         const requests = snapshot.docs
@@ -347,18 +349,21 @@ async function loadOrganizerData() {
             };
         }));
         const donorsSnapshot = await getDocs(query(collection(db, "users"), where("role", "==", "donor")));
-        const donors = donorsSnapshot.docs.map((item) => item.data()).filter((item) => item.availability !== "currently-unavailable");
-        renderDonors(donors);
+        donorRecords = donorsSnapshot.docs
+            .map((item) => ({ id: item.id, ...item.data() }))
+            .filter((item) => item.availability !== "currently-unavailable");
+        renderDonors();
         setOrganizerText("active-request-count", requestsWithResponses.filter((item) => item.status === "open" || item.status === "in-progress").length);
         setOrganizerText("urgent-request-count", requestsWithResponses.filter((item) => item.urgency === "urgent" && item.status !== "completed" && item.status !== "cancelled").length);
         setOrganizerText("completed-request-count", requestsWithResponses.filter((item) => item.status === "completed").length);
         setOrganizerText("total-request-count", requestsWithResponses.length);
-        setOrganizerText("available-donor-count", donors.length);
+        setOrganizerText("available-donor-count", donorRecords.length);
         renderOrganizerDashboard(requestsWithResponses);
         renderOrganizerRequests(requestsWithResponses);
         renderOrganizerReport(requestsWithResponses);
     } catch (error) {
         console.error("Failed to load organizer data:", error);
+        setDonorListState("error");
         showStatus("Unable to load organizer data.");
     }
 }
@@ -397,14 +402,46 @@ function formatCounts(counts) {
     return values.length ? values.map(([key, value]) => `${escapeOrganizer(key)}: ${value}`).join(" · ") : "No data yet";
 }
 
-function renderDonors(donors) {
+function setDonorListState(state) {
+    const container = document.getElementById("donor-list");
+    if (!container) return;
+    const states = {
+        loading: `<div class="empty-state"><h3>Loading donors...</h3><p>We are checking the donor directory.</p></div>`,
+        error: `<div class="empty-state"><h3>Donors could not be loaded.</h3><p>Please refresh and try again.</p></div>`
+    };
+    container.innerHTML = states[state] || "";
+}
+
+function formatDonorAvailability(value) {
+    return String(value || "Availability not provided")
+        .replace(/-/g, " ")
+        .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function renderDonors() {
     const container = document.getElementById("donor-list");
     if (!container) return;
     const blood = document.getElementById("donor-blood-filter")?.value || "";
-    const location = document.getElementById("donor-location-filter")?.value.toLowerCase() || "";
+    const location = document.getElementById("donor-location-filter")?.value.trim().toLowerCase() || "";
     const availability = document.getElementById("donor-availability-filter")?.value || "";
-    const filtered = donors.filter((item) => (!blood || item.bloodGroup === blood) && (!location || String(item.location || "").toLowerCase().includes(location)) && (!availability || item.availability === availability));
-    container.innerHTML = filtered.length ? filtered.map((item) => `<article class="request-card"><div class="request-card-header"><div><h3>${escapeOrganizer(item.fullName || "Donor")}</h3><p class="request-card-subtitle">${escapeOrganizer(item.location || "Location not provided")}</p></div><span class="status-badge status-neutral">${escapeOrganizer(item.bloodGroup || "-")}</span></div><div class="request-card-details"><div class="request-detail"><span class="request-detail-label">Availability</span><span class="request-detail-value">${escapeOrganizer(item.availability || "-")}</span></div><div class="request-detail"><span class="request-detail-label">Contact</span><span class="request-detail-value">Available through LifeLink coordination</span></div></div></article>`).join("") : `<div class="empty-state"><h3>No matching donors.</h3><p>Try adjusting the filters.</p></div>`;
+    const filtered = donorRecords.filter((item) => (!blood || item.bloodGroup === blood) && (!location || String(item.location || "").toLowerCase().includes(location)) && (!availability || item.availability === availability));
+    container.innerHTML = filtered.length ? filtered.map((item) => {
+        const status = item.availability || "unknown";
+        return `<article class="donor-card">
+            <div class="donor-card-header">
+                <div>
+                    <h2>${escapeOrganizer(item.fullName || "LifeLink donor")}</h2>
+                    <p class="donor-card-location"><span aria-hidden="true">⌖</span><span>${escapeOrganizer(item.location || "Location not provided")}</span></p>
+                </div>
+                <span class="donor-blood-badge" aria-label="Blood group ${escapeOrganizer(item.bloodGroup || "not provided")}">${escapeOrganizer(item.bloodGroup || "—")}</span>
+            </div>
+            <div class="donor-card-detail">
+                <span class="donor-card-detail-label">Availability</span>
+                <span class="status-badge status-neutral" data-status="${escapeOrganizer(status)}">${escapeOrganizer(formatDonorAvailability(item.availability))}</span>
+            </div>
+            <p class="donor-contact">Contact is coordinated securely through LifeLink.</p>
+        </article>`;
+    }).join("") : `<div class="empty-state"><span class="empty-state-mark" aria-hidden="true">+</span><h3>No matching donors</h3><p>Try adjusting the filters to see more donors.</p></div>`;
 }
 
 function updateOrganizerIdentity(fullName) {
@@ -593,6 +630,11 @@ function escapeOrganizer(value) {
 }
 
 document.querySelectorAll("#request-search, #status-filter, #blood-group-filter, #donor-blood-filter, #donor-location-filter, #donor-availability-filter").forEach((control) => {
-    control.addEventListener("input", loadOrganizerData);
-    control.addEventListener("change", loadOrganizerData);
+    if (control.id.startsWith("donor-")) {
+        control.addEventListener("input", renderDonors);
+        control.addEventListener("change", renderDonors);
+    } else {
+        control.addEventListener("input", loadOrganizerData);
+        control.addEventListener("change", loadOrganizerData);
+    }
 });
