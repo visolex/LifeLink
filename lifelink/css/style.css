@@ -753,14 +753,14 @@ textarea[aria-invalid='true'] {
 .hero-card-copy {
 	max-width: 19rem;
 	margin-bottom: 2.5rem;
-	color: rgba(255, 255, 255, 0.78);
+	color: var(--color-white);
 	font-size: var(--font-size-small);
 }
 
 .hero-card-footer {
 	justify-content: flex-start;
 	gap: var(--gap-sm);
-	color: rgba(255, 255, 255, 0.82);
+	color: var(--color-white);
 }
 
 .hero-card-line {
@@ -1134,7 +1134,7 @@ textarea[aria-invalid='true'] {
 }
 
 .cta-content .eyebrow {
-	color: rgba(255, 255, 255, 0.76);
+	color: var(--color-white);
 }
 
 .button-light {
@@ -1163,7 +1163,7 @@ textarea[aria-invalid='true'] {
 
 .site-footer p {
 	margin: 0;
-	color: var(--color-muted-text);
+	color: var(--color-secondary-text);
 	font-size: var(--font-size-small);
 }
 
